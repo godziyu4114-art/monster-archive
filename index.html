@@ -2,49 +2,224 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MONSTER ARCHIVE</title>
-  <style>
-    body {
-      margin: 0;
-      padding: 40px 20px;
-      background: #111827;
-      color: white;
-      font-family: sans-serif;
-      text-align: center;
-    }
-    h1 {
-      color: #f0abfc;
-      font-size: 32px;
-    }
-    .panel {
-      max-width: 420px;
-      margin: 30px auto;
-      padding: 25px;
-      background: #1f2937;
-      border-radius: 16px;
-    }
-    button {
-      padding: 13px 25px;
-      border: 0;
-      border-radius: 10px;
-      background: #9333ea;
-      color: white;
-      font-size: 16px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MONSTER ARCHIVE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101321;color:#f5f5fa;font-family:Arial,sans-serif}
+header{padding:22px 16px;background:#191d30;border-bottom:1px solid #343951}
+h1{margin:0;color:#f0a5ff;font-size:25px;letter-spacing:2px}
+header p{color:#aeb3c8;margin:7px 0 0;font-size:13px}
+nav{display:flex;gap:8px;padding:12px;overflow:auto;background:#191d30}
+nav button{white-space:nowrap;background:#292f48;color:white;border:0;padding:12px 16px;border-radius:10px}
+nav button.active{background:#9333ea}
+main{max-width:850px;margin:auto;padding:16px}
+.panel{background:#1b2034;border:1px solid #343951;border-radius:15px;padding:17px;margin-bottom:16px}
+h2{font-size:19px;margin:0 0 15px}
+h3{margin:8px 0}
+label{display:block;margin:12px 0 6px;color:#c5c9dc}
+input,select{width:100%;padding:12px;border-radius:9px;border:1px solid #424963;background:#111729;color:white}
+button{cursor:pointer}
+.mainbtn{width:100%;padding:14px;border:0;border-radius:10px;background:#9333ea;color:white;font-weight:bold;margin-top:12px}
+.subbtn{padding:9px 13px;border:1px solid #515a78;border-radius:8px;background:#303750;color:white}
+#preview{width:100%;max-height:230px;object-fit:contain;margin-top:12px;border-radius:10px}
+.monster{background:#252c43;padding:14px;border-radius:12px;margin:10px 0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;color:#d4d8e9}
+.tag{display:inline-block;padding:5px 9px;border-radius:20px;background:#39334f;margin:3px;font-size:12px}
+.small{color:#aeb4ca;font-size:13px}
+.skill{padding:9px;background:#303750;border-radius:8px;margin:6px 0;font-size:13px}
+.hidden{display:none}
+footer{text-align:center;padding:25px;color:#777f9b;font-size:12px}
+</style>
 </head>
 <body>
-  <h1>MONSTER ARCHIVE</h1>
-  <p>あなただけのモンスター図鑑を作ろう。</p>
+<header>
+<h1>MONSTER ARCHIVE</h1>
+<p>未知のモンスターを発見し、あなただけの図鑑を作ろう。</p>
+</header>
 
-  <div class="panel">
-    <h2>冒険者よ、ようこそ！</h2>
-    <p>モンスターの生成・収集・対戦ができるゲームを準備中です。</p>
-    <button onclick="alert('MONSTER ARCHIVEへようこそ！')">
-      START
-    </button>
-  </div>
+<nav>
+<button class="active" onclick="showTab('create',this)">生成</button>
+<button onclick="showTab('book',this)">モンスター図鑑</button>
+<button onclick="showTab('rules',this)">属性相性</button>
+</nav>
+
+<main>
+<section id="create">
+<div class="panel">
+<h2>モンスター鑑定所</h2>
+<p class="small">画像を選択して、新しいモンスターを生成しよう！</p>
+<label>モンスターの画像</label>
+<input type="file" id="image" accept="image/*">
+<img id="preview" class="hidden">
+<button class="mainbtn" onclick="generate()">モンスターを生成する</button>
+<p class="small">※現在は画像の色を使った簡易属性判定です。本物のAI画像認識はまだ接続されていません。</p>
+</div>
+<div id="result"></div>
+</section>
+
+<section id="book" class="hidden">
+<div class="panel">
+<h2>モンスター図鑑</h2>
+<input id="search" placeholder="名前で検索..." oninput="renderBook()">
+<label>属性で分類</label>
+<select id="filter" onchange="renderBook()">
+<option value="">すべての属性</option>
+<option>炎</option><option>氷</option><option>風</option>
+<option>水</option><option>光</option><option>闇</option><option>生</option>
+</select>
+<p id="count" class="small"></p>
+<div id="booklist"></div>
+</div>
+</section>
+
+<section id="rules" class="hidden">
+<div class="panel">
+<h2>属性相性表</h2>
+<p>🔥 炎 → ❄️ 氷 → 🌪️ 風 → 💧 水 → 🔥 炎</p>
+<p>☀️ 光 → 🌑 闇 → 🌸 生 → ☀️ 光</p>
+<p class="small">矢印の左側の属性が右側の属性に有利です。</p>
+<div class="skill">有利：ダメージ1.5倍</div>
+<div class="skill">不利：ダメージ0.5倍</div>
+<div class="skill">その他：ダメージ1倍</div>
+</div>
+</section>
+</main>
+
+<footer>MONSTER ARCHIVE · YOUR MONSTER COLLECTION</footer>
+
+<script>
+const elements=[
+{name:"炎",icon:"🔥",color:"#ff684f",strong:"氷",weak:"水"},
+{name:"氷",icon:"❄️",color:"#79d9ff",strong:"風",weak:"炎"},
+{name:"風",icon:"🌪️",color:"#8ce8b0",strong:"水",weak:"氷"},
+{name:"水",icon:"💧",color:"#579bff",strong:"炎",weak:"風"},
+{name:"光",icon:"☀️",color:"#ffe47a",strong:"闇",weak:"生"},
+{name:"闇",icon:"🌑",color:"#b49aff",strong:"生",weak:"光"},
+{name:"生",icon:"🌸",color:"#ff91c9",strong:"光",weak:"闇"}
+];
+
+const rarities=[
+{name:"コモン",chance:45,base:1},
+{name:"アンコモン",chance:27,base:1.15},
+{name:"レア",chance:16,base:1.35},
+{name:"エピック",chance:8,base:1.65},
+{name:"レジェンド",chance:3.5,base:2},
+{name:"ミシック",chance:.5,base:2.5}
+];
+
+const names=["ヴォルグ","ルミナス","ネブラ","グラシア","フェルノ","アクアス","ゼフィル","ノクス","フローラ","ドラグノ"];
+const skills=["灼熱の一撃","氷晶の守護","疾風の舞","生命の鼓動","光輝の波動","暗黒の爪","大地の再生","竜王の咆哮"];
+let monsters=JSON.parse(localStorage.getItem("monsterArchiveData")||"[]");
+let selectedImage="";
+
+function showTab(id,btn){
+document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+if(id==="book")renderBook();
+}
+
+document.getElementById("image").addEventListener("change",function(e){
+const file=e.target.files[0];
+if(!file)return;
+if(file.size>2*1024*1024){
+alert("画像は2MB以下のものを選んでください。");
+this.value="";
+return;
+}
+const reader=new FileReader();
+reader.onload=()=>{
+selectedImage=reader.result;
+const img=document.getElementById("preview");
+img.src=selectedImage;
+img.classList.remove("hidden");
+};
+reader.readAsDataURL(file);
+});
+
+function rarity(){
+let n=Math.random()*100;
+let total=0;
+for(const r of rarities){
+total+=r.chance;
+if(n<total)return r;
+}
+return rarities[0];
+}
+
+function generate(){
+const e=elements[Math.floor(Math.random()*elements.length)];
+const r=rarity();
+const m={
+id:Date.now(),
+name:names[Math.floor(Math.random()*names.length)]+"・"+Math.floor(Math.random()*900+100),
+element:e.name,
+icon:e.icon,
+color:e.color,
+rarity:r.name,
+hp:Math.floor((100+Math.random()*70)*r.base),
+attack:Math.floor((20+Math.random()*25)*r.base),
+defense:Math.floor((15+Math.random()*20)*r.base),
+speed:Math.floor((10+Math.random()*30)*r.base),
+level:1,
+skills:[
+skills[Math.floor(Math.random()*skills.length)],
+skills[Math.floor(Math.random()*skills.length)],
+skills[Math.floor(Math.random()*skills.length)]
+],
+image:selectedImage
+};
+document.getElementById("result").innerHTML=card(m,true);
+window.currentMonster=m;
+}
+
+function card(m,saveButton=false){
+return `<div class="monster">
+${m.image?`<img src="${m.image}" style="width:100%;max-height:190px;object-fit:contain;border-radius:8px">`:""}
+<h2 style="color:${m.color}">${m.icon} ${m.name}</h2>
+<span class="tag">${m.element}属性</span>
+<span class="tag">${m.rarity}</span>
+<span class="tag">Lv.${m.level}</span>
+<div class="stats">
+<div>HP：${m.hp}</div>
+<div>攻撃力：${m.attack}</div>
+<div>防御力：${m.defense}</div>
+<div>速度：${m.speed}</div>
+</div>
+<h3>固有スキル</h3>
+${m.skills.map(s=>`<div class="skill">✨ ${s}</div>`).join("")}
+${saveButton?'<button class="mainbtn" onclick="saveMonster()">図鑑に登録する</button>':""}
+</div>`;
+}
+
+function saveMonster(){
+if(!window.currentMonster)return;
+monsters.push(window.currentMonster);
+try{
+localStorage.setItem("monsterArchiveData",JSON.stringify(monsters));
+alert("図鑑に登録しました！");
+document.getElementById("result").innerHTML=card(window.currentMonster);
+}catch(e){
+monsters.pop();
+alert("保存容量が足りません。画像を小さくして再度お試しください。");
+}
+}
+
+function renderBook(){
+const q=document.getElementById("search").value.toLowerCase();
+const f=document.getElementById("filter").value;
+const list=monsters.filter(m=>
+m.name.toLowerCase().includes(q)&&(!f||m.element===f)
+);
+document.getElementById("count").textContent="登録数："+list.length+"体";
+document.getElementById("booklist").innerHTML=list.length?
+list.map(m=>card(m)).join(""):
+'<p class="small">まだモンスターが登録されていません。</p>';
+}
+</script>
 </body>
 </html>
+
