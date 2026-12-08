@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MONSTER ARCHIVE</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101321;color:#f5f5fa;font-family:system-ui,sans-serif}
+header{padding:18px;background:#191d30;border-bottom:1px solid #343951}h1{color:#e9a5ff;margin:0;font-size:25px}
+nav{display:flex;gap:7px;padding:10px;background:#191d30;overflow:auto;position:sticky;top:0;z-index:5}
+button{cursor:pointer;border:0;border-radius:9px;padding:11px;background:#353b55;color:white;font-size:14px}
+nav button.active,.mainbtn{background:#9333ea}main{max-width:900px;margin:auto;padding:14px}
+.panel,.monster{background:#1b2034;border:1px solid #343951;border-radius:13px;padding:15px;margin-bottom:14px}
+input,select{width:100%;padding:12px;background:#111729;color:white;border:1px solid #424963;border-radius:8px;margin:6px 0}
+label{display:block;margin-top:12px;color:#c5c9dc}.mainbtn{width:100%;padding:13px;margin-top:10px}
+.hidden{display:none}.small{color:#aeb4ca;font-size:13px}.tag{display:inline-block;padding:5px 9px;background:#39334f;border-radius:20px;font-size:12px;margin:3px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px}.skill{background:#303750;padding:10px;border-radius:8px;margin:7px 0;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.teamcard{border:1px solid #48516e;border-radius:10px;padding:10px;background:#252c43}.teamcard.selected{border:2px solid #c084fc}
+.hpbar{height:9px;background:#41475a;border-radius:9px;overflow:hidden;margin:8px 0}.hpfill{height:100%;background:#22c55e}
+#battlelog{max-height:230px;overflow:auto;background:#101729;padding:10px;border-radius:9px;font-size:13px}
+.unit{background:#252c43;border:1px solid #48516e;border-radius:12px;padding:10px;margin:8px 0;min-width:0}
+.unit img,.monster img{width:100%;max-height:145px;object-fit:contain;border-radius:8px;background:#111729}
+.unit.active{border-color:#e9a5ff;box-shadow:0 0 14px #9333ea77}.arena{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.effect{animation:hit .35s ease}@keyframes hit{0%{transform:translateX(0)}25%{transform:translateX(-5px)}50%{transform:translateX(5px)}100%{transform:translateX(0)}}
+.notice{padding:10px;background:#29233e;border-radius:9px;color:#dfc7ff;font-size:13px}
+@media(max-width:520px){.grid{grid-template-columns:1fr 1fr}.arena{grid-template-columns:1fr 1fr}nav button{white-space:nowrap}}
+</style>
+</head>
+<body>
+<header><h1>MONSTER ARCHIVE</h1><p class="small">モンスターを集め、育て、戦わせよう。</p></header>
+<nav>
+<button class="active" onclick="tab('create',this)">生成</button><button onclick="tab('book',this)">図鑑</button>
+<button onclick="tab('team',this)">パーティ編成</button><button onclick="tab('battle',this)">対戦</button><button onclick="tab('rules',this)">属性相性</button>
+</nav>
+<main>
+<section id="create">
+<div class="panel"><h2>モンスター生成</h2><input type="file" id="image" accept="image/*">
+<img id="preview" class="hidden" style="width:100%;max-height:180px;object-fit:contain">
+<button class="mainbtn" onclick="generate()">モンスターを生成</button>
+<p class="small">画像をもとにした見た目の保存機能です。画像の内容をAIが自動判定する機能は未接続です。</p></div><div id="result"></div>
+</section>
+<section id="book" class="hidden"><div class="panel"><h2>モンスター図鑑</h2>
+<input id="search" placeholder="名前を検索" oninput="renderBook()">
+<select id="filter" onchange="renderBook()"><option value="">すべての属性</option><option>炎</option><option>氷</option><option>風</option><option>水</option><option>光</option><option>闇</option><option>生</option></select><div id="booklist"></div></div></section>
+<section id="team" class="hidden"><div class="panel"><h2>パーティ編成</h2><p>最大4体・合計コスト4まで。</p><b id="cost">コスト：0 / 4</b><div id="teamlist" class="grid"></div>
+<button class="mainbtn" onclick="saveTeam()">この編成を決定</button><p id="teammessage" class="small"></p></div></section>
+<section id="battle" class="hidden"><div class="panel"><h2>4コスト制 CPUバトル</h2><p class="small">画像付きのモンスターで対戦します。味方・敵の画像はこの端末に保存されたものを表示します。</p>
+<div class="notice">オンライン対戦はSupabaseの接続設定が必要です。ここでは既存のCPU対戦を利用できます。</div><div id="battlearea"><p>パーティ編成を決定してから対戦を始めてください。</p><button class="mainbtn" onclick="startBattle()">CPU対戦開始</button></div></div></section>
+<section id="rules" class="hidden"><div class="panel"><h2>属性相性</h2><p>🔥 炎 → ❄️ 氷 → 🌪️ 風 → 💧 水 → 🔥 炎</p><p>☀️ 光 → 🌑 闇 → 🌸 生 → ☀️ 光</p><p>有利1.5倍・不利0.5倍・その他1倍</p></div></section>
+<div class="panel"><label><input type="checkbox" id="soundToggle" checked style="width:auto"> 効果音を有効にする</label><label><input type="checkbox" id="bgmToggle"> BGMを有効にする</label><p class="small">音はこのページ内で生成する短い電子音です。BGMは簡易ループ音です。</p></div>
+</main>
+<script>
+const E=[
+{name:"炎",icon:"🔥",strong:"氷",weak:"水"},{name:"氷",icon:"❄️",strong:"風",weak:"炎"},
+{name:"風",icon:"🌪️",strong:"水",weak:"氷"},{name:"水",icon:"💧",strong:"炎",weak:"風"},
+{name:"光",icon:"☀️",strong:"闇",weak:"生"},{name:"闇",icon:"🌑",strong:"生",weak:"光"},{name:"生",icon:"🌸",strong:"光",weak:"闇"}];
+const R=[{name:"コモン",cost:1,mult:1},{name:"アンコモン",cost:1,mult:1.15},{name:"レア",cost:2,mult:1.35},{name:"エピック",cost:3,mult:1.65},{name:"レジェンド",cost:3,mult:2},{name:"ミシック",cost:4,mult:2.5}];
+const skillData={
+"攻撃バフ":{names:["覇王の号令","アストラル・ライズ","王獣の咆哮"],desc:"味方1体の攻撃力を上昇させる。"},
+"回復":{names:["生命の雫","エリュシオン","再生の祝福"],desc:"味方1体のHPを最大HPの35%回復する。"},
+"ガッツ":{names:["不屈の魂","フェニックス・ハート","最後の守護"],desc:"味方1体に、一度だけ戦闘不能を防ぐ効果を付与する。"},
+"防御バフ":{names:["神盾展開","オリハルコン・ガード","堅牢の陣"],desc:"味方1体の防御力を上昇させる。"},
+"デバフ":{names:["虚無の呪印","衰弱の鎖","深淵の囁き"],desc:"敵1体の攻撃力と防御力を低下させる。"},
+"行動妨害":{names:["時封じ","幻惑の檻","封印領域"],desc:"敵1体の行動を妨害する。"},
+"強攻撃":{names:["天穿つ一撃","終焉の牙","断罪の刃"],desc:"敵1体に大きなダメージを与える。"},
+"全体強攻撃":{names:["星砕き","冥界の奔流","天変地異"],desc:"敵全体にダメージを与える。"}};
+const skillTypes=Object.keys(skillData);
+const names=["アザゼル","ヴァルグリム","ケルベロス","アストライア","バハムート","フェンリル","アポカリプス","グリフォン","オルフェウス","リヴァイアサン","メデューサ","アークゼロ","ティアマト","ネメシス","エクリプス","ヴォイドレクス","ガルガンチュア","セラフィム","クロノス","ベルフェゴール"];
+let monsters=JSON.parse(localStorage.getItem("monsterArchiveData")||"[]"),team=[],enemy=[],battle=null,currentImage="";
+const $=id=>document.getElementById(id);
+function tab(id,b){document.querySelectorAll("main section").forEach(x=>x.classList.add("hidden"));$(id).classList.remove("hidden");document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");if(id==="book")renderBook();if(id==="team")renderTeam();}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function rarity(){let n=Math.random()*100,t=0;for(let r of [{name:"コモン",chance:45},{name:"アンコモン",chance:27},{name:"レア",chance:16},{name:"エピック",chance:8},{name:"レジェンド",chance:3.5},{name:"ミシック",chance:.5}]){t+=r.chance;if(n<t)return R.find(x=>x.name===r.name)}return R[0]}
+function makeSkills(r){return Array.from({length:3},()=>{let type=pick(skillTypes),base={"攻撃バフ":15,"回復":18,"ガッツ":22,"防御バフ":15,"デバフ":17,"行動妨害":20,"強攻撃":20,"全体強攻撃":32}[type];return{name:pick(skillData[type].names),type,description:skillData[type].desc,cost:Math.ceil(base*r.mult),duration:2}})}
+$("image").onchange=e=>{let f=e.target.files[0];if(!f)return;if(f.size>1500000){alert("画像は1.5MB以下にしてください");e.target.value="";return}let rd=new FileReader();rd.onload=()=>{currentImage=rd.result;$("preview").src=currentImage;$("preview").classList.remove("hidden")};rd.readAsDataURL(f)};
+function generate(){let el=pick(E),r=rarity(),m={id:Date.now()+Math.random(),name:pick(names)+"・"+pick(["ゼロ","レクス","ノヴァ","アルカ","ドゥーム","ヴェイル","クロウ","シオン"]),element:el.name,icon:el.icon,rarity:r.name,cost:r.cost,hp:Math.floor((100+Math.random()*70)*r.mult),attack:Math.floor((20+Math.random()*25)*r.mult),defense:Math.floor((15+Math.random()*20)*r.mult),speed:Math.floor((10+Math.random()*30)*r.mult),level:1,skills:makeSkills(r),image:currentImage};$("result").innerHTML=card(m,true);window.current=m}
+function skillCard(s){let info=skillData[s.type]?.desc||s.description||"固有スキル";return `<div class="skill"><b>${s.name||"固有スキル"}</b><br>${info}<br><span class="small">${s.type} / MP ${s.cost}</span></div>`}
+function card(m,save=false){let skills=(m.skills||[]).map(skillCard).join("");return `<div class="monster">${m.image?`<img src="${m.image}" alt="モンスター画像">`:""}<h3>${m.icon||"🐉"} ${m.name}</h3><span class="tag">${m.element}</span><span class="tag">${m.rarity}</span><span class="tag">コスト${costOf(m)}</span><div class="stats"><p>HP ${m.hp}</p><p>攻撃 ${m.attack}</p><p>防御 ${m.defense}</p><p>速度 ${m.speed}</p></div><b>固有スキル</b>${skills}${save?'<button class="mainbtn" onclick="saveMonster()">図鑑に登録</button>':""}</div>`}
+function saveMonster(){if(!window.current)return;monsters.push(window.current);try{localStorage.setItem("monsterArchiveData",JSON.stringify(monsters));alert("図鑑に登録しました");$("result").innerHTML=card(window.current)}catch(e){monsters.pop();alert("保存容量が不足しています。画像サイズを小さくして再度お試しください。")}}
+function renderBook(){let q=$("search").value.toLowerCase(),f=$("filter").value,list=monsters.filter(m=>(m.name||"").toLowerCase().includes(q)&&(!f||m.element===f));$("booklist").innerHTML="登録数："+list.length+list.map(m=>card(m)).join("")}
+function costOf(m){return m.cost??R.find(r=>r.name===m.rarity)?.cost??1}
+function renderTeam(){$("teamlist").innerHTML=monsters.map((m,i)=>`<div class="teamcard ${team.some(x=>x.id===m.id)?"selected":""}">${m.image?`<img src="${m.image}" style="width:100%;height:90px;object-fit:contain">`:""}<b>${m.icon||"🐉"} ${m.name}</b><br><span class="small">${m.rarity} / コスト${costOf(m)}</span><br><button onclick="toggleTeam(${i})">${team.some(x=>x.id===m.id)?"選択解除":"選択する"}</button></div>`).join("");$("cost").textContent="コスト："+team.reduce((a,m)=>a+costOf(m),0)+" / 4"}
+function toggleTeam(i){let m=monsters[i];if(team.some(x=>x.id===m.id))team=team.filter(x=>x.id!==m.id);else if(team.length>=4)alert("最大4体までです");else if(team.reduce((a,x)=>a+costOf(x),0)+costOf(m)>4)alert("コスト上限4を超えています");else team.push(m);renderTeam()}
+function saveTeam(){if(!team.length){alert("モンスターを選んでください");return}$("teammessage").textContent="編成完了！ "+team.length+"体、コスト"+team.reduce((a,m)=>a+costOf(m),0)+" / 4"}
+function cloneForBattle(m,side){return{...m,side,hpNow:m.hp,maxHp:m.hp,atkBuff:0,defBuff:0,guard:false,stun:false,sealed:false,usedGuard:false,skills:(m.skills||[]).map(s=>({...s}))}}
+function startBattle(){if(!team.length){alert("先にパーティを編成してください");return}let pool=monsters.filter(m=>!team.some(t=>t.id===m.id));if(!pool.length)pool=monsters;enemy=[];let left=4;while(left>0){let choices=pool.filter(m=>costOf(m)<=left);if(!choices.length)break;let m=pick(choices);enemy.push(m);left-=costOf(m)}battle={ally:team.map(m=>cloneForBattle(m,"ally")),foe:enemy.map(m=>cloneForBattle(m,"foe")),mp:{ally:35,foe:35},turn:1,logs:["バトル開始！"],done:false};drawBattle()}
+function alive(side){return battle[side].filter(m=>m.hpNow>0)}
+function advantage(a,d){let x=E.find(e=>e.name===a),y=E.find(e=>e.name===d);if(y&&y.strong===a)return 1.5;if(y&&y.weak===a)return .5;return 1}
+function addMP(side,n){battle.mp[side]=Math.min(100,battle.mp[side]+n)}
+function log(s){battle.logs.unshift(s)}
+let audioCtx=null,bgmTimer=null;
+function tone(freq=440,duration=.12,type="sine"){if(!$("soundToggle").checked)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.08,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch(e){}}
+function startBgm(){stopBgm();if(!$("bgmToggle").checked)return;let notes=[220,277,330,277,196,247,294,247],i=0;bgmTimer=setInterval(()=>{tone(notes[i++%notes.length],.2,"triangle")},360)}
+function stopBgm(){if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null}}
+$("bgmToggle").onchange=()=>{if($("bgmToggle").checked)startBgm();else stopBgm()};
+function damage(att,def,power=1){let d=Math.max(1,Math.floor(att.attack*(1+att.atkBuff*.01)*power-def.defense*(1+def.defBuff*.01)));d=Math.floor(d*advantage(att.element,def.element));if(def.guard){def.guard=false;def.usedGuard=true;log(def.name+"のガッツが発動！");tone(180,.25,"sawtooth");return}def.hpNow=Math.max(0,def.hpNow-d);log(att.name+" → "+def.name+" に "+d+" ダメージ！");tone(120,.18,"square");addMP(att.side,10);addMP(def.side,8)}
+function chooseTarget(side){let a=alive(side);return a.length?pick(a):null}
+function useSkill(actor,skill){let own=actor.side,foe=own==="ally"?"foe":"ally";if(battle.mp[own]<skill.cost){log("MP不足！ "+skill.name+"は使えない");return false}let target=null;if(["攻撃バフ","回復","ガッツ","防御バフ"].includes(skill.type))target=chooseTarget(own);else if(["デバフ","行動妨害","強攻撃"].includes(skill.type))target=chooseTarget(foe);if(skill.type!=="全体強攻撃"&&!target)return false;if(skill.type==="ガッツ"&&(target.guard||target.usedGuard)){log("このモンスターは今回のバトルでガッツを使用済みです");return false}battle.mp[own]-=skill.cost;tone(620,.16,"triangle");switch(skill.type){case"攻撃バフ":target.atkBuff+=35;log(target.name+"の攻撃力が上昇！");break;case"回復":target.hpNow=Math.min(target.maxHp,target.hpNow+Math.floor(target.maxHp*.35));log(target.name+"のHPが回復！");break;case"ガッツ":target.guard=true;log(target.name+"にガッツを付与！");break;case"防御バフ":target.defBuff+=35;log(target.name+"の防御力が上昇！");break;case"デバフ":target.atkBuff-=25;target.defBuff-=25;log(target.name+"の能力が低下！");break;case"行動妨害":if(Math.random()<.45){target.stun=true;log(target.name+"は行動不能！")}else{target.sealed=true;log(target.name+"はスキル封印！")}break;case"強攻撃":damage(actor,target,2);break;case"全体強攻撃":alive(foe).forEach(t=>damage(actor,t,1.15));break}return true}
+function drawBattle(){let winner=battle.done?null:alive("ally").length===0?"foe":alive("foe").length===0?"ally":null;if(winner)battle.done=true;let unit=(m,i)=>`<div class="unit"><b>${m.icon||"🐉"} ${m.name}</b>${m.image?`<img src="${m.image}" alt="モンスター画像">`:""}<div class="hpbar"><div class="hpfill" style="width:${Math.max(0,m.hpNow/m.maxHp*100)}%"></div></div><small>HP ${m.hpNow}/${m.maxHp}・速度 ${m.speed}${m.hpNow<=0?"・戦闘不能":""}</small></div>`;$("battlearea").innerHTML=`<h3>ターン ${battle.turn}</h3><div class="grid"><b>味方 MP ${battle.mp.ally}/100</b><b>敵 MP ${battle.mp.foe}/100</b></div><div class="arena"><div><h3>味方 (${alive("ally").length}体)</h3>${battle.ally.map(unit).join("")}</div><div><h3>敵 (${alive("foe").length}体)</h3>${battle.foe.map(unit).join("")}</div></div>${battle.done?`<h2>${winner==="ally"?"勝利！":"敗北..."}</h2><button class="mainbtn" onclick="startBattle()">もう一度対戦</button>`:`<h3>行動選択</h3><label>行動する味方</label><select id="actor">${battle.ally.map((m,i)=>m.hpNow>0?`<option value="${i}">${m.name} (速度${m.speed})</option>`:"").join("")}</select><label>行動</label><select id="action"><option value="attack">通常攻撃（MP+10）</option>${[0,1,2].map(i=>`<option value="${i}">${battle.ally.find(m=>m.hpNow>0)?.skills[i]?.name||"固有スキル"+(i+1)} / MP${battle.ally.find(m=>m.hpNow>0)?.skills[i]?.cost??0}</option>`).join("")}</select><div id="skillInfo" class="notice">技を選ぶと効果説明が表示されます。</div><button class="mainbtn" onclick="playerAction()">行動する</button>`}<h3>バトルログ</h3><div id="battlelog">${battle.logs.slice(0,20).map(x=>"<p>"+x+"</p>").join("")}</div>`;let actorSelect=$("actor"),sel=$("action");if(sel&&actorSelect){function refreshActions(){let actor=battle.ally[Number(actorSelect.value)];sel.innerHTML='<option value="attack">通常攻撃（MP+10）</option>'+actor.skills.map((s,i)=>`<option value="${i}">${s.name||"固有スキル"} / MP${s.cost}</option>`).join("");refreshInfo()}function refreshInfo(){let actor=battle.ally[Number(actorSelect.value)],s=actor?.skills[Number(sel.value)];$("skillInfo").textContent=sel.value==="attack"?"通常攻撃：MPを獲得しながら敵1体を攻撃します。":(s?.description||skillData[s?.type]?.desc||"固有スキル")+" MP消費："+(s?.cost??0)}actorSelect.onchange=refreshActions;sel.onchange=refreshInfo;refreshActions()}}
+function playerAction(){let i=Number($("actor").value),actor=battle.ally[i];if(!actor||actor.hpNow<=0)return;let act=$("action").value;if(act==="attack"){let t=chooseTarget("foe");if(t){damage(actor,t);log(actor.name+"の通常攻撃！")}}else{let s=actor.skills[Number(act)];if(actor.sealed)log(actor.name+"はスキル封印中！");else if(s)useSkill(actor,s)}if(actor.stun){log(actor.name+"は行動不能！");actor.stun=false}addMP("ally",5);if(alive("foe").length){let order=[...battle.ally,...battle.foe].filter(m=>m.hpNow>0).sort((a,b)=>b.speed-a.speed);for(let m of order){if(m.side!=="foe"||m.hpNow<=0||!alive("ally").length)continue;if(m.stun){log(m.name+"は行動できない！");m.stun=false;continue}let target=chooseTarget("ally");if(Math.random()<.35&&!m.sealed){let s=pick(m.skills);if(battle.mp.foe>=s.cost)useSkill(m,s);else damage(m,target)}else damage(m,target)}}addMP("ally",5);addMP("foe",5);battle.turn++;drawBattle()}
+</script>
+</body>
+</html>
